@@ -1,5 +1,5 @@
-#include "../back/dfs.h"
-#include "../back/grafo.h"
+#include "../back/dfs/dfs.h"
+#include "../back/grafo/grafo.h"
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>

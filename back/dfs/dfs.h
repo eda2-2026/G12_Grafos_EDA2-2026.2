@@ -1,7 +1,7 @@
 #ifndef DFS_H
 #define DFS_H
 
-#include "grafo.h"
+#include "../grafo/grafo.h"
 
 typedef enum CorDFS {
     DFS_BRANCO = 0,

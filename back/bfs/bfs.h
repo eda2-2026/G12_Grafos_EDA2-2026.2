@@ -1,7 +1,7 @@
 #ifndef BFS_H
 #define BFS_H
 
-#include "grafo.h"
+#include "../grafo/grafo.h"
 
 typedef struct ResultadoRota {
     int *caminho;

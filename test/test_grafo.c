@@ -1,4 +1,4 @@
-#include "../back/grafo.h"
+#include "../back/grafo/grafo.h"
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
