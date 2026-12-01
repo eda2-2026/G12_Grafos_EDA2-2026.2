@@ -1,6 +1,6 @@
-#include "../back/bfs.h"
-#include "../back/grafo.h"
-#include "../back/reverso.h"
+#include "../back/bfs/bfs.h"
+#include "../back/grafo/grafo.h"
+#include "../back/reverso/reverso.h"
 #include <assert.h>
 #include <stdio.h>
 

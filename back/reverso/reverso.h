@@ -1,7 +1,7 @@
 #ifndef REVERSO_H
 #define REVERSO_H
 
-#include "grafo.h"
+#include "../grafo/grafo.h"
 
 typedef struct ResultadoImpacto {
     int *ids_afetados;
