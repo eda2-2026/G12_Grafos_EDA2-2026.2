@@ -42,6 +42,8 @@ class AplicacaoAPT(ctk.CTk):
         self.pacote_atual: str | None = None
         self._metadados_nos: dict[str, dict[str, Any]] = {}
         self._ultimo_resultado_dfs: dict[str, Any] | None = None
+        self._ultimo_resultado_impacto: dict[str, Any] | None = None
+        self._ultimo_resultado_rota: dict[str, Any] | None = None
         self._ultimo_subgrafo: dict[str, Any] | None = None
         self._debounce_busca_id: str | None = None
         self._popup_sugestoes: tk.Toplevel | None = None
@@ -180,7 +182,8 @@ class AplicacaoAPT(ctk.CTk):
         self.aba_rota = self.tabs.add("Rota BFS")
 
         self._construir_aba_instalacao()
-        self._construir_placeholders_outras_abas()
+        self._construir_aba_impacto()
+        self._construir_aba_rota()
 
     def _construir_aba_instalacao(self) -> None:
         self.aba_instalacao.grid_columnconfigure(0, weight=1)
@@ -235,23 +238,168 @@ class AplicacaoAPT(ctk.CTk):
         self.lista_ordem.grid(row=2, column=0, sticky="nsew", padx=2, pady=(4, 0))
         self.lista_ordem.grid_columnconfigure(0, weight=1)
 
-    def _construir_placeholders_outras_abas(self) -> None:
-        # Containers limpos preparados para a Issue #10 (Aba 2 e Aba 3)
+    def _construir_aba_impacto(self) -> None:
+        self.aba_impacto.grid_columnconfigure(0, weight=1)
+        self.aba_impacto.grid_rowconfigure(3, weight=1)
+
         ctk.CTkLabel(
             self.aba_impacto,
-            text="Simulacao de Desinstalacao (Grafo Reverso)\nSera conectada na Issue #10.",
+            text="Pacote a remover (Grafo Reverso):",
             text_color=CORES["texto_secundario"],
-            font=FONTES["corpo"],
-            justify="center",
-        ).pack(expand=True, padx=16, pady=24)
+            font=FONTES["pequeno"],
+            anchor="w",
+        ).grid(row=0, column=0, sticky="ew", padx=6, pady=(6, 2))
+
+        controles = ctk.CTkFrame(self.aba_impacto, fg_color="transparent")
+        controles.grid(row=1, column=0, sticky="ew", padx=6, pady=(0, 8))
+        controles.grid_columnconfigure(0, weight=1)
+
+        self.entry_impacto = ctk.CTkEntry(
+            controles,
+            height=34,
+            corner_radius=RAIO_BORDA,
+            fg_color=CORES["bg_input"],
+            border_color=CORES["borda_input"],
+            border_width=1,
+            text_color=CORES["texto"],
+            placeholder_text="ex.: libc6, libssl3t64",
+            placeholder_text_color=CORES["texto_muted"],
+            font=FONTES["mono"],
+        )
+        self.entry_impacto.grid(row=0, column=0, sticky="ew", padx=(0, 6))
+        self.entry_impacto.bind("<Return>", lambda _e: self.simular_impacto_atual())
+
+        self.btn_simular_impacto = ctk.CTkButton(
+            controles,
+            text="Simular Desinstalacao",
+            width=150,
+            height=34,
+            corner_radius=RAIO_BORDA,
+            fg_color="#B83B37",
+            hover_color="#9A2E2B",
+            text_color="#FFFFFF",
+            font=FONTES["botao"],
+            command=self.simular_impacto_atual,
+        )
+        self.btn_simular_impacto.grid(row=0, column=1)
+
+        self.lbl_resumo_aba2 = ctk.CTkLabel(
+            self.aba_impacto,
+            text="Selecione ou digite um pacote para simular a remocao.",
+            text_color=CORES["texto_secundario"],
+            font=FONTES["pequeno"],
+            anchor="w",
+            justify="left",
+            wraplength=330,
+        )
+        self.lbl_resumo_aba2.grid(row=2, column=0, sticky="ew", padx=6, pady=(0, 6))
+
+        self.lista_impacto = ctk.CTkScrollableFrame(
+            self.aba_impacto,
+            fg_color="transparent",
+            corner_radius=0,
+            scrollbar_button_color=CORES["borda"],
+            scrollbar_button_hover_color=CORES["borda_input"],
+        )
+        self.lista_impacto.grid(row=3, column=0, sticky="nsew", padx=2, pady=(2, 0))
+        self.lista_impacto.grid_columnconfigure(0, weight=1)
+
+    def _construir_aba_rota(self) -> None:
+        self.aba_rota.grid_columnconfigure(0, weight=1)
+        self.aba_rota.grid_rowconfigure(5, weight=1)
 
         ctk.CTkLabel(
             self.aba_rota,
-            text="Menor Caminho de Dependencia (BFS)\nSera conectada na Issue #10.",
+            text="Pacote de origem:",
             text_color=CORES["texto_secundario"],
-            font=FONTES["corpo"],
-            justify="center",
-        ).pack(expand=True, padx=16, pady=24)
+            font=FONTES["pequeno"],
+            anchor="w",
+        ).grid(row=0, column=0, sticky="ew", padx=6, pady=(6, 2))
+
+        self.combo_rota_origem = ctk.CTkComboBox(
+            self.aba_rota,
+            height=34,
+            corner_radius=RAIO_BORDA,
+            fg_color=CORES["bg_input"],
+            border_color=CORES["borda_input"],
+            border_width=1,
+            button_color=CORES["bg_item"],
+            button_hover_color=CORES["bg_item_hover"],
+            dropdown_fg_color=CORES["bg_topbar"],
+            dropdown_hover_color=CORES["bg_item_hover"],
+            dropdown_text_color=CORES["texto"],
+            text_color=CORES["texto"],
+            font=FONTES["mono"],
+            values=[],
+        )
+        self.combo_rota_origem.set("")
+        self.combo_rota_origem.grid(row=1, column=0, sticky="ew", padx=6, pady=(0, 6))
+
+        ctk.CTkLabel(
+            self.aba_rota,
+            text="Pacote de destino:",
+            text_color=CORES["texto_secundario"],
+            font=FONTES["pequeno"],
+            anchor="w",
+        ).grid(row=2, column=0, sticky="ew", padx=6, pady=(0, 2))
+
+        linha_dest = ctk.CTkFrame(self.aba_rota, fg_color="transparent")
+        linha_dest.grid(row=3, column=0, sticky="ew", padx=6, pady=(0, 8))
+        linha_dest.grid_columnconfigure(0, weight=1)
+
+        self.combo_rota_destino = ctk.CTkComboBox(
+            linha_dest,
+            height=34,
+            corner_radius=RAIO_BORDA,
+            fg_color=CORES["bg_input"],
+            border_color=CORES["borda_input"],
+            border_width=1,
+            button_color=CORES["bg_item"],
+            button_hover_color=CORES["bg_item_hover"],
+            dropdown_fg_color=CORES["bg_topbar"],
+            dropdown_hover_color=CORES["bg_item_hover"],
+            dropdown_text_color=CORES["texto"],
+            text_color=CORES["texto"],
+            font=FONTES["mono"],
+            values=[],
+        )
+        self.combo_rota_destino.set("")
+        self.combo_rota_destino.grid(row=0, column=0, sticky="ew", padx=(0, 6))
+
+        self.btn_buscar_rota = ctk.CTkButton(
+            linha_dest,
+            text="Buscar Rota",
+            width=110,
+            height=34,
+            corner_radius=RAIO_BORDA,
+            fg_color="#2B6E99",
+            hover_color="#22577A",
+            text_color="#FFFFFF",
+            font=FONTES["botao"],
+            command=self.buscar_rota_atual,
+        )
+        self.btn_buscar_rota.grid(row=0, column=1)
+
+        self.lbl_resumo_aba3 = ctk.CTkLabel(
+            self.aba_rota,
+            text="Escolha origem e destino para calcular o menor caminho (BFS).",
+            text_color=CORES["texto_secundario"],
+            font=FONTES["pequeno"],
+            anchor="w",
+            justify="left",
+            wraplength=330,
+        )
+        self.lbl_resumo_aba3.grid(row=4, column=0, sticky="ew", padx=6, pady=(0, 6))
+
+        self.lista_rota = ctk.CTkScrollableFrame(
+            self.aba_rota,
+            fg_color="transparent",
+            corner_radius=0,
+            scrollbar_button_color=CORES["borda"],
+            scrollbar_button_hover_color=CORES["borda_input"],
+        )
+        self.lista_rota.grid(row=5, column=0, sticky="nsew", padx=2, pady=(2, 0))
+        self.lista_rota.grid_columnconfigure(0, weight=1)
 
     def _construir_statusbar(self) -> None:
         ctk.CTkFrame(self, height=1, fg_color=CORES["borda"], corner_radius=0).pack(
@@ -308,6 +456,8 @@ class AplicacaoAPT(ctk.CTk):
         self.pacote_atual = pacote
         self._ultimo_subgrafo = subgrafo
         self._ultimo_resultado_dfs = resultado_dfs
+        self._ultimo_resultado_impacto = None
+        self._ultimo_resultado_rota = None
         self._metadados_nos = {no["nome"]: no for no in subgrafo["nos"]}
 
         self.canvas_grafo.carregar_subgrafo(
@@ -316,6 +466,7 @@ class AplicacaoAPT(ctk.CTk):
             arestas=subgrafo["arestas"],
         )
 
+        self._sincronizar_campos_abas(pacote)
         self.tabs.set("Instalacao")
         self._renderizar_resultado_aba1(resultado_dfs, subgrafo)
 
@@ -420,8 +571,189 @@ class AplicacaoAPT(ctk.CTk):
         self.lbl_status_dir.configure(text=mensagem)
 
     def _limpar_lista_ordem(self) -> None:
-        for widget in self.lista_ordem.winfo_children():
+        self._limpar_container(self.lista_ordem)
+
+    @staticmethod
+    def _limpar_container(container: ctk.CTkScrollableFrame) -> None:
+        for widget in container.winfo_children():
             widget.destroy()
+
+    def _adicionar_linha_simples(
+        self,
+        container: ctk.CTkScrollableFrame,
+        texto_esq: str,
+        texto_dir: str = "",
+        cor_esq: str | None = None,
+    ) -> None:
+        linha = ctk.CTkFrame(container, fg_color="transparent", corner_radius=0)
+        linha.pack(fill="x", pady=0)
+
+        conteudo = ctk.CTkFrame(linha, fg_color="transparent")
+        conteudo.pack(fill="x", padx=6, pady=6)
+
+        ctk.CTkLabel(
+            conteudo,
+            text=texto_esq,
+            text_color=cor_esq or CORES["texto"],
+            font=FONTES["mono"],
+            anchor="w",
+        ).pack(side="left", fill="x", expand=True)
+
+        if texto_dir:
+            ctk.CTkLabel(
+                conteudo,
+                text=texto_dir,
+                text_color=CORES["texto_secundario"],
+                font=FONTES["mono_pequeno"],
+                anchor="e",
+            ).pack(side="right", padx=(8, 0))
+
+        ctk.CTkFrame(
+            linha, height=1, fg_color=CORES["borda"], corner_radius=0
+        ).pack(fill="x")
+
+    def _sincronizar_campos_abas(self, pacote: str) -> None:
+        nos_ordenados = sorted(self._metadados_nos.keys())
+        self.combo_rota_origem.configure(values=nos_ordenados)
+        self.combo_rota_destino.configure(values=nos_ordenados)
+
+        self.entry_impacto.delete(0, "end")
+        self.entry_impacto.insert(0, pacote)
+        self.combo_rota_origem.set(pacote)
+        if not self.combo_rota_destino.get().strip() and len(nos_ordenados) > 1:
+            for nome in nos_ordenados:
+                if nome != pacote:
+                    self.combo_rota_destino.set(nome)
+                    break
+
+    def _garantir_subgrafo_no_canvas(self, pacote: str) -> None:
+        if pacote in self._metadados_nos and self._ultimo_subgrafo is not None:
+            return
+        subgrafo = self.backend.obter_subgrafo(
+            pacote, max_nos=MAX_NOS_SUBGRAFO_PADRAO
+        )
+        self.pacote_atual = pacote
+        self._ultimo_subgrafo = subgrafo
+        self._metadados_nos = {no["nome"]: no for no in subgrafo["nos"]}
+        self.canvas_grafo.carregar_subgrafo(
+            pacote_raiz=pacote,
+            nos=subgrafo["nos"],
+            arestas=subgrafo["arestas"],
+        )
+
+    def simular_impacto_atual(self) -> None:
+        pacote = self.entry_impacto.get().strip()
+        if not pacote:
+            return
+
+        self._limpar_container(self.lista_impacto)
+        try:
+            self._garantir_subgrafo_no_canvas(pacote)
+            resultado = self.backend.simular_impacto(pacote)
+        except (BackendError, ValueError, TimeoutError) as exc:
+            self.lbl_resumo_aba2.configure(
+                text=f"Erro ao simular impacto: {exc}",
+                text_color=CORES["erro_texto"],
+            )
+            self.lbl_status_dir.configure(text=str(exc))
+            return
+
+        self._ultimo_resultado_impacto = resultado
+        afetados: list[str] = resultado.get("afetados", [])
+        qtd = int(resultado.get("quantidade", len(afetados)))
+        tempo_us = int(resultado.get("tempo_us", 0))
+
+        if qtd == 0:
+            self.lbl_resumo_aba2.configure(
+                text=f"Remover '{pacote}' nao quebra nenhum outro pacote.",
+                text_color=CORES["sucesso_texto"],
+            )
+        else:
+            self.lbl_resumo_aba2.configure(
+                text=(
+                    f"Remover '{pacote}' quebra {formatar_milhar(qtd)} pacote(s) "
+                    f"dependente(s)."
+                ),
+                text_color=CORES["erro_texto"],
+            )
+
+        limite_lista = 150
+        for idx, nome in enumerate(afetados[:limite_lista], start=1):
+            self._adicionar_linha_simples(
+                self.lista_impacto, f"{idx}. {nome}", "quebrado"
+            )
+
+        if qtd > limite_lista:
+            restante = qtd - limite_lista
+            self._adicionar_linha_simples(
+                self.lista_impacto,
+                f"... e mais {formatar_milhar(restante)} pacote(s)",
+                cor_esq=CORES["texto_secundario"],
+            )
+
+        self.canvas_grafo.destacar_impacto(afetados, alvo=pacote)
+        self.lbl_status_esq.configure(
+            text=(
+                f"Complexidade: O(V + E)  |  Grafo Reverso: {tempo_us} us  |  "
+                f"Quebrados: {formatar_milhar(qtd)}"
+            )
+        )
+
+    def buscar_rota_atual(self) -> None:
+        origem = self.combo_rota_origem.get().strip()
+        destino = self.combo_rota_destino.get().strip()
+        if not origem or not destino:
+            self.lbl_resumo_aba3.configure(
+                text="Informe os pacotes de origem e destino.",
+                text_color=CORES["erro_texto"],
+            )
+            return
+
+        self._limpar_container(self.lista_rota)
+        try:
+            self._garantir_subgrafo_no_canvas(origem)
+            resultado = self.backend.buscar_rota(origem, destino)
+        except (BackendError, ValueError, TimeoutError) as exc:
+            self.lbl_resumo_aba3.configure(
+                text=f"Erro ao buscar rota: {exc}",
+                text_color=CORES["erro_texto"],
+            )
+            self.lbl_status_dir.configure(text=str(exc))
+            return
+
+        self._ultimo_resultado_rota = resultado
+        caminho: list[str] = resultado.get("caminho", [])
+        encontrada = bool(resultado.get("encontrada", False))
+        tempo_us = int(resultado.get("tempo_us", 0))
+
+        if not encontrada:
+            self.lbl_resumo_aba3.configure(
+                text=f"Nao existe caminho de dependencia de '{origem}' ate '{destino}'.",
+                text_color=CORES["erro_texto"],
+            )
+            self.canvas_grafo.limpar_destaques()
+            self.lbl_status_esq.configure(
+                text=f"Complexidade: O(V + E)  |  BFS: {tempo_us} us  |  Sem rota"
+            )
+            return
+
+        saltos = max(0, len(caminho) - 1)
+        self.lbl_resumo_aba3.configure(
+            text=f"Menor caminho encontrado: {len(caminho)} no(s) ({saltos} salto(s)).",
+            text_color="#7CC4F0",
+        )
+
+        for idx, nome in enumerate(caminho, start=1):
+            papel = "origem" if idx == 1 else ("destino" if idx == len(caminho) else "salto")
+            self._adicionar_linha_simples(self.lista_rota, f"{idx}. {nome}", papel)
+
+        self.canvas_grafo.destacar_rota(caminho)
+        self.lbl_status_esq.configure(
+            text=(
+                f"Complexidade: O(V + E)  |  BFS: {tempo_us} us  |  "
+                f"Saltos: {saltos}"
+            )
+        )
 
     # ------------------------------------------------------------------
     # Autocomplete na barra de busca (via comando BUSCAR)
@@ -518,6 +850,18 @@ class AplicacaoAPT(ctk.CTk):
                 self.canvas_grafo.destacar_ordem_instalacao(
                     self._ultimo_resultado_dfs.get("ordem", [])
                 )
+        elif aba == "Impacto" and self._ultimo_resultado_impacto is not None:
+            self.canvas_grafo.destacar_impacto(
+                self._ultimo_resultado_impacto.get("afetados", []),
+                alvo=self._ultimo_resultado_impacto.get("pacote"),
+            )
+        elif aba == "Rota BFS" and self._ultimo_resultado_rota is not None:
+            if self._ultimo_resultado_rota.get("encontrada"):
+                self.canvas_grafo.destacar_rota(
+                    self._ultimo_resultado_rota.get("caminho", [])
+                )
+            else:
+                self.canvas_grafo.limpar_destaques()
 
     def _ao_selecionar_no(self, nome: str) -> None:
         meta = self._metadados_nos.get(nome)
@@ -529,6 +873,13 @@ class AplicacaoAPT(ctk.CTk):
             )
         else:
             self.lbl_status_dir.configure(text=f"Selecionado: {nome}")
+
+        aba = self.tabs.get()
+        if aba == "Impacto":
+            self.entry_impacto.delete(0, "end")
+            self.entry_impacto.insert(0, nome)
+        elif aba == "Rota BFS":
+            self.combo_rota_destino.set(nome)
 
     def _centralizar_canvas(self) -> None:
         self.canvas_grafo.centralizar()
