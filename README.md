@@ -3,7 +3,7 @@
 Trabalho prático 4 para a disciplina de Estruturas de Dados 2.
 
 ## Apresentação
-* **Assista ao Vídeo:** [Apresentação da dupla](link_do_video_aqui) *(a ser gravado)*
+* **Assista ao Vídeo:** [Apresentação da dupla](https://youtu.be/eYKwATHT9t8)
 
 ## Equipe
 *   [Gabriel Diniz](https://github.com/GabrielDiniz12) - 241025630
@@ -90,18 +90,3 @@ Os testes unitários em `test/` podem ser compilados com `gcc` e validados com V
 python3 test/test_ipc.py
 valgrind --leak-check=full ./test_grafo.out
 ```
-
----
-
-## Check-list de Desenvolvimento
-- [X] Estrutura inicial do projeto, `.gitignore` e `README.md` base.
-- [X] `dados`: Extração e limpeza de pacotes do Ubuntu 24.04 (`Packages.xz` $\rightarrow$ CSVs).
-- [X] `backend`: Contratos (`back/grafo/grafo.h`) e leitor de CSVs em $O(V + E)$.
-- [X] `backend`: Implementação de DFS, detecção de ciclos e Ordenação Topológica (`back/dfs/dfs.h` / `back/dfs/dfs.c`).
-- [X] `backend`: Implementação do Grafo Reverso e BFS (`back/reverso/reverso.h` / `back/reverso/reverso.c` / `back/bfs/bfs.c`).
-- [X] `backend`: Testes unitários isolados e validação de memória com Valgrind.
-- [X] `backend`: Protocolo de comunicação IPC (`ANALISAR`, `IMPACTO`, `ROTA`, `SUBGRAFO`, `BUSCAR`, `INFO`, `SAIR`) em `back/main.c`.
-- [ ] `frontend`: Módulo de conexão Python-C via `subprocess.Popen` (`front/conexao_backend.py`).
-- [ ] `frontend`: Interface gráfica — Canvas interativo e Aba 1 (Ordenação Topológica).
-- [ ] `frontend`: Interface gráfica — Aba 2 (Simulação de Desinstalação) e Aba 3 (Rota BFS).
-- [ ] Gravação do vídeo de apresentação (5 min) e documentação final.
